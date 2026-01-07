@@ -1,49 +1,60 @@
-Dockerized Research Search Backend
+# Dockerized Research Search Backend
 
-Project Goal
-The goal of this project is to build a Docerized backend service that allows users to search real academic papers from arXiv through REST API.
+## Project Goal
 
-A reviewer should be able to :
-Clone the repository
-Run a single Docker Compose command
-Query a FastAPI endpoint to search arXiv paper metadata stored in PostgreSQL
+The goal of this project is to build a Dockerized backend service that allows users to search real academic papers from **arXiv** through a REST API.
+
+A reviewer should be able to:
+
+- Clone the repository
+- Run a single Docker Compose command
+- Query a FastAPI endpoint to search real arXiv paper metadata stored in PostgreSQL
 
 This project is designed to demonstrate:
-Backend system design
-API development with FastAPI
-Database Integration with PostgreSQL
-Reproducible environments using Docker
 
-System Architecture
+- Backend system design
+- API development with FastAPI
+- Database integration with PostgreSQL
+- Reproducible environments using Docker
+
+## System Architecture
+
 The system is composed of three main components:
 
-API Service - 
-Build using FastAPI
-Exposes endpoints for:
-Health checks
-Retrieving paper metadata
-Searching papers by keyword
-Acts as the interface between users and the database
+### API Service
 
-Database - 
-PostgreSQL is used for persistent storage
-Stores paper metadata including:
-Title
-Abstract
-Authors
-Publication date
+- Built using **FastAPI**
+- Exposes endpoints for:
+  - Health checks
+  - Retrieving paper metadata
+  - Searching papers by keyword
+- Acts as the interface between users and the database
 
-Ingestion Pipeline - 
-A standalone Python script
-Fetches paper metedata from the arXiv API
-Pasrses and insters metadata into PostgreSQL
-Runs indpendently from the API service
+### Database
 
-Data FLow - 
-The ingestion script fetches metadata from the arXiv API
-Parsed data is stored in PostgreSQL
-FastAPI queries PostgreSQL for metadata
-Users retrieve results via API endpoints
+- **PostgreSQL** is used for persistent storage
+- Stores paper metadata including:
+  - Title
+  - Abstract
+  - Authors
+  - Publication date
 
-The system is containerized using Docker Compose, allowing all services to be started together in a reproducible environment.
+### Ingestion Pipeline
+
+- A standalone Python script
+- Fetches paper metadata from the **arXiv API**
+- Parses and inserts metadata into PostgreSQL
+- Runs independently from the API service
+
+## Data Flow
+
+1. The ingestion script fetches metadata from the arXiv API
+2. Parsed data is stored in PostgreSQL
+3. FastAPI queries PostgreSQL for metadata
+4. Users retrieve results via API endpoints
+
+## Containerization
+
+- The system is containerized using **Docker Compose**
+- All services can be started together in a reproducible environment
 
