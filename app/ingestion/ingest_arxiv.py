@@ -86,7 +86,7 @@ def store_papers(papers):
                 title=paper["title"],
                 abstract=paper["abstract"],
                 authors=paper["authors"],
-                published_date=paper["published_date"],
+                published=paper["published_date"],
                 embedding=embedding,  #  Day 3 addition
             )
             db.add(db_paper)
