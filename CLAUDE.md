@@ -1,5 +1,9 @@
 # CLAUDE.md — Dockerized Research Search
 
+## Business Purpose
+
+Build a production-style Retrieval-Augmented Generation (RAG) system where users ask natural-language questions and receive grounded, non-hallucinated answers based on real arXiv research papers. A reviewer should be able to clone the repo, run `docker compose up`, query a FastAPI endpoint, and receive answers generated from papers stored in PostgreSQL using vector search.
+
 ## Project Overview
 
 A Dockerized backend for searching arXiv academic papers via a FastAPI REST API, backed by PostgreSQL with pgvector for semantic (vector) search using OpenAI embeddings.
@@ -86,15 +90,27 @@ http://localhost:8000/docs   # Swagger UI
 
 ## Known Issues / Watch Out For
 
-- `app/services/retrieval.py` imports from `app.db.session` which does not exist. The correct module is `app.db.database`. This file may be unused — the working semantic search logic is in `app/api/search.py`.
+- `app/services/retrieval.py` is dead code — the working semantic search logic is in `app/api/search.py`. Do not use `retrieval.py`.
 - The `api` service in `docker-compose.yml` has a hardcoded `sleep 10` to wait for the DB. This is fragile — consider `depends_on` with health checks in future.
-- `app/services/retrieval.py` passes the embedding list directly to raw SQL without explicit casting, which may fail with pgvector.
+
+## Project Roadmap
+
+| Day | Goal | Status |
+|-----|------|--------|
+| 1 | RAG architecture & system design | Done |
+| 2 | pgvector setup, vector column in DB | Done |
+| 3 | Embeddings generated during ingestion | Done |
+| 4 | Semantic search endpoint (`/search/semantic`) | Done |
+| 5 | LLM integration, `/rag/query` endpoint | Current |
+| 6 | Evaluation, tuning, "I don't know" fallback | Upcoming |
+| 7 | Polish, README, demo | Upcoming |
 
 ## Branch Convention
 
 The project is developed in day-based branches:
 - `day-3-embeddings` — added pgvector + embedding support
-- `day-4` (current) — semantic search endpoint
+- `day-4` — semantic search endpoint
+- `day-5` (current) — LLM integration and RAG generation
 
 ## Key Patterns
 

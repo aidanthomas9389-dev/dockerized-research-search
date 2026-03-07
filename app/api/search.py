@@ -2,7 +2,9 @@ import os
 from openai import OpenAI
 from fastapi import APIRouter
 from pydantic import BaseModel
+from sqlalchemy import cast
 from sqlalchemy.orm import Session
+from pgvector.sqlalchemy import Vector
 from app.db.database import SessionLocal
 from app.models.paper import Paper
 
@@ -28,9 +30,10 @@ def semantic_search(query: str, k: int = 5):
         ).data[0].embedding
 
         # 2. Run vector search using pgvector's <-> operator for cosine distance
+        query_vector = cast(query_embedding, Vector(1536))
         results = (
             db.query(Paper)
-            .order_by(Paper.embedding.op("<->")(query_embedding))
+            .order_by(Paper.embedding.op("<->")(query_vector))
             .limit(k)
             .all()
         )

@@ -1,5 +1,5 @@
 from app.services.embeddings import embed_text
-from app.db.session import get_db
+from app.db.database import get_db
 
 def semantic_search(query: str, k: int):
     embedding = embed_text(query)
