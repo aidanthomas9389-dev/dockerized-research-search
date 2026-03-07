@@ -32,7 +32,8 @@ app/
     search.py          # POST /search/semantic (vector search via OpenAI + pgvector)
   services/
     embeddings.py      # embed_text() — wraps OpenAI embeddings API
-    retrieval.py       # semantic_search() — raw SQL vector search (NOTE: may have import issues, see below)
+    retrieval.py       # semantic_search() — shared retrieval service (used by search and rag)
+    llm.py             # generate_answer() — wraps OpenAI Chat API (added Day 5)
   ingestion/
     ingest_arxiv.py    # Standalone script: fetches arXiv metadata and inserts into DB
 
@@ -40,6 +41,10 @@ ingest_arxiv.py        # Root-level ingestion script (primary)
 docker-compose.yml     # Defines `api` and `db` services
 Dockerfile             # Builds the FastAPI app image
 .env                   # Environment variables (not committed)
+tests/                 # pytest test files
+docs/
+  days/                # Per-day retrospectives (day-N.md)
+  plans/               # Per-day plans and test plans (day-N-plan.md, day-N-test-plan.md)
 ```
 
 ## API Endpoints
@@ -51,10 +56,16 @@ Dockerfile             # Builds the FastAPI app image
 | POST | `/papers` | Create a test paper |
 | GET | `/search?q=<query>` | Keyword search (title + abstract) |
 | POST | `/search/semantic` | Semantic search using embeddings |
+| POST | `/rag/query` | RAG — retrieve papers and generate a grounded answer |
 
 ### Semantic search request body
 ```json
 { "query": "transformer attention mechanism", "k": 5 }
+```
+
+### RAG query request body
+```json
+{ "question": "How do transformers use attention?", "k": 5 }
 ```
 
 ## Environment Variables
@@ -77,6 +88,9 @@ docker compose up --build
 # Run ingestion script (after DB is up)
 python ingest_arxiv.py
 
+# Run tests
+pytest tests/
+
 # API available at
 http://localhost:8000
 http://localhost:8000/docs   # Swagger UI
@@ -90,7 +104,7 @@ http://localhost:8000/docs   # Swagger UI
 
 ## Known Issues / Watch Out For
 
-- `app/services/retrieval.py` is dead code — the working semantic search logic is in `app/api/search.py`. Do not use `retrieval.py`.
+- `app/services/retrieval.py` was dead code until Day 5 — it is now the shared retrieval service used by both `search.py` and `rag.py`
 - The `api` service in `docker-compose.yml` has a hardcoded `sleep 10` to wait for the DB. This is fragile — consider `depends_on` with health checks in future.
 
 ## Project Roadmap
@@ -112,8 +126,29 @@ The project is developed in day-based branches:
 - `day-4` — semantic search endpoint
 - `day-5` (current) — LLM integration and RAG generation
 
+## Work Pattern (Required for Every Day)
+
+Before implementing any day's work:
+
+1. **Create a planning doc** at `docs/plans/day-N-plan.md` — tasks, files to create/modify, approach
+2. **Create a test plan** at `docs/plans/day-N-test-plan.md` — explicit pass/fail criteria for every deliverable
+3. **Wait for user review and approval** of both documents before writing any code
+4. **After implementation**, run through the test plan and record results in `docs/days/day-N.md`
+
+Do not begin implementation until the user has explicitly approved the plan and test plan.
+
+### Standards for every plan
+
+- **No code duplication** — if two endpoints need the same logic, extract it to a service in `app/services/` first. Plan this refactor explicitly before implementing new features.
+- **Error handling required** — every new endpoint must define what happens when dependencies fail (OpenAI down, DB unavailable, empty results). Define HTTP status codes and response shapes in the plan.
+- **Prompt templates locked before implementation** — if the day involves LLM prompting, the exact prompt structure (including fallback phrases) must be written in the plan. Test plans check for exact fallback wording.
+- **Ingest enough data** — before running quality/relevance tests, ensure at least 20–50 papers are in the DB. Add this as a pre-condition in the test plan.
+- **Automated tests required** — every day that adds a new endpoint must include at least one `pytest` test in `tests/`. The test plan must include a step that runs `pytest` and expects it to pass.
+
 ## Key Patterns
 
 - DB sessions use `get_db` as a FastAPI dependency (`Depends(get_db)`) via `app.db.database`
 - Pydantic schemas live in `app/schemas.py`, not co-located with routers
 - Routers are registered in `main.py` via `app.include_router(...)`
+- Shared business logic lives in `app/services/`, not inside routers
+- Always cast query embeddings with `cast(embedding, Vector(1536))` before pgvector queries
