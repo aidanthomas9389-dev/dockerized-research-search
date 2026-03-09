@@ -1,13 +1,14 @@
 from fastapi import FastAPI
 
 from app.db.database import engine, Base, enable_pgvector
-from app.models.paper import Paper
 from app.api import papers
 from app.api.search import router as search_router
+from app.api.rag import router as rag_router
 
 
 app = FastAPI(title="Research Search API")
 app.include_router(search_router)
+app.include_router(rag_router)
 
 @app.on_event("startup")
 def startup():
@@ -21,6 +22,3 @@ app.include_router(papers.router)
 @app.get("/health")
 def health_check():
     return {"status": "ok"}
-
-# Testing for github
-#Testing for git commit

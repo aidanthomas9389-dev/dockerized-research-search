@@ -1,30 +1,17 @@
+from sqlalchemy import cast
+from sqlalchemy.orm import Session
+from pgvector.sqlalchemy import Vector
+
 from app.services.embeddings import embed_text
-from app.db.database import get_db
+from app.models.paper import Paper
 
-def semantic_search(query: str, k: int):
+
+def semantic_search(query: str, k: int, db: Session) -> list[Paper]:
     embedding = embed_text(query)
-    db = get_db()
-
-    sql = """
-        SELECT id, title, abstract,
-               embedding <-> :embedding AS distance
-        FROM papers
-        ORDER BY distance
-        LIMIT :k;
-    """
-
-    results = db.execute(
-        sql,
-        {"embedding": embedding, "k": k}
-    ).fetchall()
-
-    return [
-        {
-            "id": r.id,
-            "title": r.title,
-            "abstract": r.abstract,
-            "score": float(r.distance)
-        }
-        for r in results
-    ]
-
+    query_vector = cast(embedding, Vector(1536))
+    return (
+        db.query(Paper)
+        .order_by(Paper.embedding.op("<->")(query_vector))
+        .limit(k)
+        .all()
+    )

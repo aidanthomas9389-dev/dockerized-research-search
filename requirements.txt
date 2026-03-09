@@ -7,3 +7,6 @@ feedparser
 pgvector
 openai>=1.0.0
 
+
+pytest
+httpx
