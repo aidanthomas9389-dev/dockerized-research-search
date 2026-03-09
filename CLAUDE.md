@@ -134,6 +134,7 @@ Before implementing any day's work:
 2. **Create a test plan** at `docs/plans/day-N-test-plan.md` — explicit pass/fail criteria for every deliverable
 3. **Wait for user review and approval** of both documents before writing any code
 4. **After implementation**, run through the test plan and record results in `docs/days/day-N.md`
+5. **Update `docs/PROGRESS.md`** — fill in the completed day's section and mark status as Done
 
 Do not begin implementation until the user has explicitly approved the plan and test plan.
 

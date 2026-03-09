@@ -1,0 +1,166 @@
+# Project Progress — RAG Research Assistant
+
+A production-style RAG system for answering natural-language questions grounded in real arXiv papers.
+
+**Stack:** FastAPI · PostgreSQL + pgvector · OpenAI (`text-embedding-3-small`, `gpt-4o-mini`) · Docker Compose
+
+---
+
+## Overall Status
+
+| Day | Goal | Status | Branch |
+|-----|------|--------|--------|
+| 1 | RAG architecture & system design | Done | `main` |
+| 2 | pgvector setup, vector column in DB | Done | `main` |
+| 3 | Embeddings generated during ingestion | Done | `day-3-embeddings` |
+| 4 | Semantic search endpoint | Done | `day-4` |
+| 5 | LLM integration, `/rag/query` endpoint | Done | `day-5` |
+| 6 | Evaluation, tuning, "I don't know" fallback | Upcoming | `day-6` |
+| 7 | Polish, README, demo | Upcoming | `day-7` |
+
+---
+
+## Day 1 — RAG Architecture & System Design
+
+**Goal:** Define what is being built before writing any code.
+
+**Completed:**
+- Defined end-to-end RAG flow: embed query → vector search → LLM generation
+- Selected tech stack: FastAPI, PostgreSQL + pgvector, OpenAI, Docker Compose
+- Scaffolded project structure: `app/`, `docs/`, `Dockerfile`, `docker-compose.yml`
+- Wrote `docs/architecture.md` covering data flow and system components
+- Initial README with goal and setup instructions
+
+**Key decision:** Chose `text-embedding-3-small` (1536 dims) — cheap, fast, and high quality for semantic search.
+
+---
+
+## Day 2 — Vector Database Setup (pgvector)
+
+**Goal:** Enable vector storage in PostgreSQL.
+
+**Completed:**
+- Enabled `pgvector` extension via `enable_pgvector()` in `app/db/database.py`
+- Added `embedding = Column(Vector(1536))` to `app/models/paper.py`
+- Configured Docker Compose with `api` and `db` services
+- Scaffolded `GET /health`, `GET /papers`, `POST /papers` endpoints
+
+**Key decision:** Used `pgvector/pgvector:pg14` Docker image — no manual extension compilation needed.
+
+---
+
+## Day 3 — Embeddings During Ingestion
+
+**Goal:** Papers are embedded automatically at ingest time.
+
+**Completed:**
+- Created `app/services/embeddings.py` with `embed_text()` wrapping OpenAI embeddings API
+- Updated `app/ingestion/ingest_arxiv.py` to embed `title + abstract` per paper
+- Batch embedding calls to avoid rate limits
+- Papers stored with non-null `embedding` column in Postgres
+
+**Key decision:** Embed at ingest time (not query time) — keeps search latency low.
+
+---
+
+## Day 4 — Semantic Search Endpoint
+
+**Goal:** Replace keyword search with meaning-based retrieval.
+
+**Completed:**
+- Added `POST /search/semantic` in `app/api/search.py`
+- Embeds user query via OpenAI, runs cosine similarity with pgvector `<->` operator
+- Returns top-k papers ranked by semantic distance
+- Added `app/schemas.py` with Pydantic response models
+- Fixed broken import in `app/services/retrieval.py`
+- Fixed `.env` tracking in git (unstaged, added to `.gitignore`)
+
+**Notable bug fixed:** SQLAlchemy doesn't auto-cast Python lists to `vector` — must use `cast(embedding, Vector(1536))`.
+
+**Endpoints added:**
+
+| Method | Path | Description |
+|--------|------|-------------|
+| POST | `/search/semantic` | Semantic search using embeddings |
+
+---
+
+## Day 5 — RAG Generation (LLM Integration)
+
+**Goal:** Generate grounded, non-hallucinated answers using retrieved papers.
+
+**Completed:**
+- Refactored `app/services/retrieval.py` into a shared `semantic_search()` service used by both search and RAG
+- Created `app/services/llm.py` with `generate_answer()` and `build_prompt()` (using `gpt-4o-mini`)
+- Created `app/api/rag.py` with `POST /rag/query` — full RAG pipeline with error handling
+- Prompt template truncates abstracts to 300 words, numbers sources for citation
+- Exact fallback phrase for insufficient context: `"I don't have enough information to answer that based on the available papers."`
+- Added 5 automated pytest tests (all passing)
+- Ingested 25 papers with embeddings across ML, deep learning, NLP, neural networks topics
+
+**Test plan results:** 10/10 tests passed.
+
+**Endpoints added:**
+
+| Method | Path | Description |
+|--------|------|-------------|
+| POST | `/rag/query` | RAG — retrieve papers, generate grounded answer |
+
+**Known issue carried forward:** Ingestion script has no deduplication — same paper can be inserted multiple times.
+
+---
+
+## Day 6 — Evaluation & Improvements
+
+**Goal:** Improve answer quality and relevance through tuning and safeguards.
+
+**Completed:**
+_To be filled at end of day._
+
+**Planned:**
+- Fix duplicate paper ingestion (add deduplication to ingest script)
+- Tune top-k and prompt wording
+- Test with 5+ realistic queries
+- Document tuning decisions
+
+---
+
+## Day 7 — Polish, Documentation & Demo
+
+**Goal:** Make the project portfolio-ready.
+
+**Completed:**
+_To be filled at end of day._
+
+**Planned:**
+- Update README with full setup steps, curl examples, and architecture overview
+- Update `docs/architecture.md` to reflect full RAG system
+- Verify Swagger UI is clean
+- Record demo or screenshots
+
+---
+
+## API Reference (current)
+
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/health` | Health check |
+| GET | `/papers` | List all papers |
+| POST | `/papers` | Create a test paper |
+| GET | `/search?q=<query>` | Keyword search |
+| POST | `/search/semantic` | Semantic search via embeddings |
+| POST | `/rag/query` | RAG — grounded answer from retrieved papers |
+
+### Example requests
+
+```bash
+# Semantic search
+curl -X POST http://localhost:8000/search/semantic \
+  -H "Content-Type: application/json" \
+  -d '{"query": "attention mechanism in transformers", "k": 5}'
+
+# RAG query
+curl -X POST http://localhost:8000/rag/query \
+  -H "Content-Type: application/json" \
+  -d '{"question": "How is machine learning used in official statistics?", "k": 5}'
+```
