@@ -20,6 +20,17 @@ A production-style RAG system for answering natural-language questions grounded 
 
 ---
 
+## Technical Debt
+
+| Item | Priority | Target Day | Status |
+|------|----------|------------|--------|
+| Fix duplicate paper ingestion (no deduplication in ingest script) | High | Day 6 | Open |
+| Add `.filter(Paper.embedding.isnot(None))` to `semantic_search()` | Medium | Day 6 | Open |
+| Replace `on_event("startup")` with `lifespan` handler in `main.py` | Low | Day 7 | Open |
+| Replace deprecated `class Config` with `model_config` in `schemas.py` | Low | Day 7 | Open |
+
+---
+
 ## Day 1 — RAG Architecture & System Design
 
 **Goal:** Define what is being built before writing any code.

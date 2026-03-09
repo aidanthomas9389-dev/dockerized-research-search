@@ -128,6 +128,8 @@ The project is developed in day-based branches:
 
 ## Work Pattern (Required for Every Day)
 
+**Before planning any day:** Check the Technical Debt table in `docs/PROGRESS.md` and incorporate any open items targeted for that day into the plan doc.
+
 Before implementing any day's work:
 
 1. **Create a planning doc** at `docs/plans/day-N-plan.md` — tasks, files to create/modify, approach
