@@ -11,6 +11,7 @@ def semantic_search(query: str, k: int, db: Session) -> list[Paper]:
     query_vector = cast(embedding, Vector(1536))
     return (
         db.query(Paper)
+        .filter(Paper.embedding.isnot(None))
         .order_by(Paper.embedding.op("<->")(query_vector))
         .limit(k)
         .all()

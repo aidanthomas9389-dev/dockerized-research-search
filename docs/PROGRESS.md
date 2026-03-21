@@ -15,7 +15,7 @@ A production-style RAG system for answering natural-language questions grounded 
 | 3 | Embeddings generated during ingestion | Done | `day-3-embeddings` |
 | 4 | Semantic search endpoint | Done | `day-4` |
 | 5 | LLM integration, `/rag/query` endpoint | Done | `day-5` |
-| 6 | Evaluation, tuning, "I don't know" fallback | Upcoming | `day-6` |
+| 6 | Evaluation, tuning, "I don't know" fallback | Done | `day-6` |
 | 7 | Polish, README, demo | Upcoming | `day-7` |
 
 ---
@@ -24,8 +24,8 @@ A production-style RAG system for answering natural-language questions grounded 
 
 | Item | Priority | Target Day | Status |
 |------|----------|------------|--------|
-| Fix duplicate paper ingestion (no deduplication in ingest script) | High | Day 6 | Open |
-| Add `.filter(Paper.embedding.isnot(None))` to `semantic_search()` | Medium | Day 6 | Open |
+| Fix duplicate paper ingestion (no deduplication in ingest script) | High | Day 6 | Closed |
+| Add `.filter(Paper.embedding.isnot(None))` to `semantic_search()` | Medium | Day 6 | Closed |
 | Replace `on_event("startup")` with `lifespan` handler in `main.py` | Low | Day 7 | Open |
 | Replace deprecated `class Config` with `model_config` in `schemas.py` | Low | Day 7 | Open |
 
@@ -126,13 +126,20 @@ A production-style RAG system for answering natural-language questions grounded 
 **Goal:** Improve answer quality and relevance through tuning and safeguards.
 
 **Completed:**
-_To be filled at end of day._
+- Fixed critical bug: root-level `ingest_arxiv.py` was not calling `embed_text()` and had no deduplication — 25 DB rows were just 5 unique papers ingested 5× each
+- Added deduplication (title check before insert) and `embed_text()` call to `ingest_arxiv.py`
+- Added `.filter(Paper.embedding.isnot(None))` to `semantic_search()` in `retrieval.py`
+- Added `COPY ingest_arxiv.py .` to Dockerfile so root script is testable inside the container
+- Added 2 new pytest tests: `test_semantic_search_skips_null_embeddings`, `test_ingest_deduplication`
+- All 7 pytest tests passing
+- Re-ingested 47 unique papers across 9 diverse ML topics
+- Ran 5 live RAG queries: Q2–Q4 returned grounded answers; Q1/Q5 correctly triggered fallback
+- Validated k=5 as correct default (k=10 added noise without improving quality)
+- Validated existing prompt — no changes needed
 
-**Planned:**
-- Fix duplicate paper ingestion (add deduplication to ingest script)
-- Tune top-k and prompt wording
-- Test with 5+ realistic queries
-- Document tuning decisions
+**Test plan results:** 12/12 checks passed.
+
+**Key decision:** k=5 confirmed as default. Prompt unchanged — already grounded and validated.
 
 ---
 

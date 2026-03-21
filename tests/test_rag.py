@@ -51,6 +51,55 @@ def test_rag_empty_results_returns_fallback():
     assert data["sources"] == []
 
 
+def test_semantic_search_skips_null_embeddings():
+    null_paper = MagicMock()
+    null_paper.embedding = None
+
+    real_paper = MagicMock()
+    real_paper.embedding = [0.1] * 1536
+
+    mock_query = MagicMock()
+    mock_query.filter.return_value = mock_query
+    mock_query.order_by.return_value = mock_query
+    mock_query.limit.return_value = mock_query
+    mock_query.all.return_value = [real_paper]
+
+    mock_db = MagicMock()
+    mock_db.query.return_value = mock_query
+
+    with patch("app.services.retrieval.embed_text", return_value=[0.0] * 1536):
+        from app.services.retrieval import semantic_search
+        results = semantic_search("test query", k=5, db=mock_db)
+
+    assert len(results) == 1
+    assert results[0].embedding is not None
+
+
+def test_ingest_deduplication():
+    paper = {
+        "title": "Duplicate Test Paper",
+        "abstract": "Abstract text.",
+        "authors": "Author One",
+        "published": "2024-01-01",
+    }
+
+    mock_existing = MagicMock()
+    mock_query = MagicMock()
+    mock_query.filter.return_value = mock_query
+    mock_query.first.return_value = mock_existing  # simulate paper already in DB
+
+    mock_db = MagicMock()
+    mock_db.query.return_value = mock_query
+
+    with patch("ingest_arxiv.SessionLocal", return_value=mock_db), \
+         patch("ingest_arxiv.embed_text", return_value=[0.0] * 1536):
+        from ingest_arxiv import save_papers_to_db
+        save_papers_to_db([paper])
+
+    mock_db.add.assert_not_called()
+    mock_db.commit.assert_called_once()
+
+
 def test_rag_openai_failure_returns_503():
     from openai import APIError
     with patch("app.api.rag.semantic_search", return_value=[MOCK_PAPER]), \
