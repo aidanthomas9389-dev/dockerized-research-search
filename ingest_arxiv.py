@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.db.database import SessionLocal
 from app.models.paper import Paper
+from app.services.embeddings import embed_text
 
 ARXIV_API_URL = "http://export.arxiv.org/api/query"
 
@@ -42,15 +43,20 @@ def fetch_arxiv_papers(search_query="machine learning", max_results=5):
     return papers
 
 def save_papers_to_db(papers):
-    """Save a list of papers into the PostgreSQL database."""
+    """Save a list of papers into the PostgreSQL database, skipping duplicates."""
     db: Session = SessionLocal()
     try:
         for paper in papers:
+            existing = db.query(Paper).filter(Paper.title == paper["title"]).first()
+            if existing:
+                continue
+            embedding = embed_text(paper["title"] + " " + paper["abstract"])
             db_paper = Paper(
                 title=paper["title"],
                 abstract=paper["abstract"],
                 authors=paper["authors"],
-                published=paper["published"]
+                published=paper["published"],
+                embedding=embedding,
             )
             db.add(db_paper)
         db.commit()
